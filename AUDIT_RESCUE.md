@@ -26,7 +26,7 @@
 ## 2. Preuves mesurées (Lighthouse Mobile & Smartphone réel)
 
 * **Scores Lighthouse Mobile AVANT (local, avant corrections) :** Performance `75` / Accessibilité `89` / Bonnes Pratiques `96` *(SEO : `91`, LCP : `29,4 s`, CLS : `0,004`, poids images : ~5,42 Mo)*
-* **Scores Lighthouse Mobile APRÈS (sur GitHub Pages HTTPS) :** Performance `[À compléter]` / Accessibilité `[À compléter]` / Bonnes Pratiques `[À compléter]` *(cibles : Performance & Accessibilité `>= 90`, LCP `< 2,5 s`, CLS `< 0,1`)*
+* **Scores Lighthouse Mobile APRÈS (sur GitHub Pages HTTPS) :** Performance `100` / Accessibilité `100` / Bonnes Pratiques `96` *(SEO : `100`, LCP : `1,4 s`, CLS : `0`, FCP : `1,0 s`, TBT : `0 ms`)*
 * **Test sur smartphone réel :** Samsung Galaxy S25+ · Android 17 · Chrome — affichage fluide en mode sombre automatique, zéro scroll horizontal, Bottom Tab Bar accessible au pouce au-dessus de la barre système, Hero et boutons CTAs lisibles dès l'ouverture.
 
 ![Audit Lighthouse Mobile AVANT](captures/01-lighthouse-avant.png)
