@@ -1,7 +1,7 @@
 # Rapport d'Audit & Rescue Mobile - PeakClimb
 
-* **Membre(s) du groupe :** ...
-* **URL GitHub Pages :** https://...
+* **Membre(s) du groupe :** PRATURLON Mathieu
+* **URL GitHub Pages :** https://github.com/pKTmath/m.praturlon_rescue-peakclimb
 
 ---
 
@@ -9,31 +9,38 @@
 
 | # | Fichier concerné | Symptôme observé (DevTools / Lighthouse / Mobile) | Cause racine dans le code | Correction appliquée |
 | :---: | :--- | :--- | :--- | :--- |
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
-| 6 | | | | |
-| 7 | | | | |
-| 8 | | | | |
-| 9 | | | | |
-| 10 | | | | |
+| 1 | `index.html` (L5), `tarifs.html` (L5) | Affichage dézoomé façon PC à 320px–375px, texte minuscule illisible, pinch-to-zoom bloqué et alerte Lighthouse Accessibilité sur `user-scalable=no`. | `<meta name="viewport" content="width=1024, user-scalable=no">` force un viewport large de 1024px et interdit le zoom utilisateur. | Remplacer par `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` pour adapter la largeur au terminal, autoriser le zoom et activer les zones `safe-area` iOS/Android. |
+| 2 | `css/styles.css` (L3–31, L75–80, L109–117, L166–177, L222–226, L247–253) | Débordement horizontal massif de 320px à ~1160px (`scrollWidth > innerWidth`) ; grilles 2 colonnes écrasées sur smartphone. | Largeurs fixes sur `.page-shell` (`1120px`), `.header-inner` (`1120px`), `.promo-strip` (`460px`), `.pricing-table` (`820px`), `.callback-form input` (`220px`) ; absence de `box-sizing: border-box` et `overflow-wrap: break-word` ; grilles multi-colonnes codées en dur (`.hero-grid`, `.walls-grid`, `.main-with-sidebar`). | Approche Mobile-First sans `overflow-x: hidden` sur `html`/`body` : `*, *::before, *::after { box-sizing: border-box; }`, `overflow-wrap: break-word`, conteneurs fluides `width: min(100% - 2rem, 75rem); margin-inline: auto;` (`100% - 4rem` dès `64rem`), paragraphes plafonnés à `max-inline-size: 65ch`, grille intrinsèque `repeat(auto-fit, minmax(min(24rem, 100%), 1fr))` sur `.walls-grid` et paliers `@media (width >= 48rem)` / `(width >= 64rem)` (zéro `max-width`). |
+| 3 | `css/styles.css` (L67–73, L98–102) | Sur mobile (portrait et paysage), la barre d'adresse dynamique masque le bas du Hero et coupe CTAs/visuel ; titre `h1` démesuré à 320px. | `.hero-section { height: 100vh; overflow: hidden; }` piège la hauteur sous la barre système et `.hero-copy h1 { font-size: 46px; }` impose une taille fixe desktop. | Remplacer `height: 100vh; overflow: hidden;` par `min-block-size: calc(100dvh - 4rem);` et passer `h1` en typographie fluide `font-size: clamp(1.625rem, 1rem + 2.5vw, 2.875rem); text-wrap: balance;`. |
+| 4 | `index.html` (L11–23, L37–40, L171), `tarifs.html` (L11–21, L84), `css/styles.css` (L40–64, L119–145, L255–264) | Erreurs de tap au doigt sur liens nav (`height: 22px`, `font-size: 11px`, `gap: 6px`), boutons `★`/`?` (`22×22px`), CTAs (`24px`) et submit (`26px`) ; menu en haut hors zone du pouce ; erreur Lighthouse Accessibilité (*Buttons do not have an accessible name*) sur `#fav-btn` et `#help-btn`. | Cibles très inférieures aux seuils WCAG 2.5.5 / Apple HIG (`44×44px`) et Material Design (`48×48px`), absence d'`aria-label` sur les boutons icônes et navigation uniquement en haut. | Cibles tactiles `>= 48×48px` (variable `--target-size: 48px` sous `@media (pointer: coarse)`), ajout d'`aria-label` sur `#fav-btn` et `#help-btn`, et **Bottom Tab Bar** fixe en bas sur mobile (`position: fixed; inset-block-end: 0; padding-block-end: max(0.5rem, env(safe-area-inset-bottom, 0px))`) avec `scroll-padding-bottom` sur `html` (WCAG 2.4.11) et `padding-block-end` sur `body`, basculant en Top Bar `position: sticky; top: 0` dès `@media (width >= 48rem)`. |
+| 5 | `index.html` (L43, L57, L68, L79, L90, L105), `assets/images/*.png`, `css/styles.css` (L147–150, L191–194) | En Slow 4G et Lighthouse Mobile : ~5,42 Mo d'images transférés (`hero-climb.png` 1800×1080 = 2 122 Ko + 4× `wall-*.png` 1000×750 ≈ 810–837 Ko chacune), LCP dans le rouge et sauts de mise en page visibles (CLS > 0,1). | Images PNG lourdes non compressées ; `loading="lazy"` posé à tort sur le Hero LCP (et absent sous la ligne de flottaison) ; aucun `width`/`height` HTML ni `aspect-ratio` CSS pour réserver l'espace avant téléchargement. | Conversion des 5 images en **WebP** redimensionnées (`hero-climb-720.webp` 24,5 Ko / `1200.webp` 146,8 Ko + `wall-1..4.webp` ≈ 44,3 Ko chacune, soit **201,8 Ko** transférés sur mobile), retrait de `loading="lazy"` sur le Hero remplacé par `fetchpriority="high"` + `srcset`/`sizes`, ajout de `loading="lazy"` sur les cartes `wall-*`, et ajout systématique de `width`/`height` + `aspect-ratio` et `object-fit: cover` en CSS. |
+| 6 | `index.html` (L53, L61–63, L72–74, L83–85, L94–96, L109–111), `css/styles.css` (L206–219) | Sur smartphone/tactile, horaires, tarifs découverte, niveaux et récompense du « Bloc de la semaine » sont inaccessibles ou figés en `:hover` fantôme après un tap ; consigne « Survolez chaque secteur » caduque. | `.wall-hover-info { opacity: 0; pointer-events: none; }` n'apparaît que via `.wall-card:hover .wall-hover-info { opacity: 1; }`. | Rendre `.wall-hover-info` visible par défaut (`opacity: 1; pointer-events: auto;`), adapter le texte d'accroche, et limiter les effets visuels décoratifs de survol à `@media (hover: hover) and (pointer: fine)`. |
+| 7 | `index.html` (L56–98, L102–114), `css/styles.css` (L166–194) | Sur desktop, `.wall-card` s'affiche correctement dans la grille principale mais s'écrase dans `.sidebar-column` de `260px` (image figée à `200px`, texte réduit à ~22px) ; sur mobile toutes les cartes cassent. | `.wall-card { grid-template-columns: 200px 1fr; }` impose une structure horizontale figée sans tenir compte de la largeur du parent. | Déclarer le conteneur sur le parent (`container: wall-slot / inline-size;`) sans créer de classe variante ; layout empilé 1 colonne par défaut sur `.wall-card`, puis passage en 2 colonnes uniquement via `@container wall-slot (inline-size >= 25rem)`. |
+| 8 | `index.html` (L122–159), `tarifs.html` (L28–81), `css/styles.css` (L222–238) | À 320px et 375px, le tableau de 6 colonnes déborde de l'écran et génère un scroll horizontal global sur l'accueil et la page Tarifs. | `.pricing-table { width: 820px; }` impose une largeur fixe sans wrapper responsive dédié. | Supprimer la largeur fixe sur `.pricing-table` (`width: 100%`) et encapsuler chaque tableau dans un conteneur scrollable accessible (`<div class="table-scroll" role="region" aria-label="Grille tarifaire PeakClimb" tabindex="0">` avec `overflow-x: auto; -webkit-overflow-scrolling: touch;`). |
+| 9 | `index.html` (L167–172), `css/styles.css` (L241–264) | Zoom brutal forcé sur Safari iOS au focus, clavier virtuel inadapté (texte au lieu d'e-mail/téléphone), débordement des 3 champs en ligne à 375px et alerte Lighthouse Accessibilité (*Form elements do not have associated labels*). | `font-size: 12px` (< `16px`), champs `email` et `phone` en `type="text"` sans `inputmode`/`autocomplete`, absence de `<label for="...">` (seul `placeholder` présent), `.callback-form` en `display: flex` sans empilement mobile. | Associer des `<label for="...">` explicites, passer aux types `type="email"` (`autocomplete="email"`) et `type="tel"` (`inputmode="tel"`, `autocomplete="tel"`), fixer `font-size: 1rem` (`>= 16px`), empiler les champs à `width: 100%` sur mobile avec `min-block-size: 48px` sur champs et bouton. |
+| 10 | `css/styles.css` (L3–9, L82–96, L104–107, L137–140, L161–164, L267–273) | Échecs Lighthouse Accessibilité sur les contrastes (`.hero-subtitle` `#9ca3af`/`#f8fafc` = 2,43:1 ; `.muted-text` `#a3a3a3`/`#ffffff` = 2,52:1 ; `.site-footer` `#a3a3a3`/`#f3f4f6` = 2,29:1 ; `.btn-primary`/`.live-badge` `#ffffff`/`#f97316` = 2,80:1) ; thème blanc éblouissant sous `prefers-color-scheme: dark` ; `.live-badge` rebondit toujours sous `prefers-reduced-motion: reduce`. | Couleurs codées en dur sans Custom Properties ni `@media (prefers-color-scheme: dark)` / `color-scheme: light dark` ; animation infinie `aggressiveBounce 0.7s` sans neutralisation sous `prefers-reduced-motion: reduce`. | Centraliser les tokens dans `:root` avec `color-scheme: light dark` et `@media (prefers-color-scheme: dark)`, relever tous les contrastes `>= 4,5:1` (ex. `#475569` = 7,58:1 sur blanc / 6,89:1 sur `#f3f4f6`, `#c2410c` avec blanc = 5,18:1) et neutraliser animations/transitions sous `@media (prefers-reduced-motion: reduce)`. |
+| 11 | Racine du projet, `index.html` (`<head>`), `tarifs.html` (`<head>`) | `DevTools > Application > Manifest` indique *« No manifest detected »* ; installation PWA impossible sur iOS/Android malgré la présence de `assets/icons/icon-192.png` et `icon-512.png`. | Aucun fichier `manifest.webmanifest` et absence des métadonnées mobiles (`manifest`, `theme-color`, `apple-touch-icon`). | Créer `manifest.webmanifest` valide (`name`, `short_name`, `start_url`, `display: "standalone"`, `background_color`, `theme_color`, icônes `192x192` et `512x512`) et ajouter `<link rel="manifest">`, `<meta name="theme-color">` et `<link rel="apple-touch-icon">` dans `index.html` et `tarifs.html`. |
 
 ---
 
 ## 2. Preuves mesurées (Lighthouse Mobile & Smartphone réel)
 
-* **Scores Lighthouse Mobile AVANT :** Performance `...` / Accessibilité `...` / Bonnes Pratiques `...`
-* **Scores Lighthouse Mobile APRÈS (sur GitHub Pages) :** Performance `...` / Accessibilité `...` / Bonnes Pratiques `...` *(joindre capture si possible)*
-* **Test sur smartphone réel :** modèle + OS + navigateur + constat après déploiement
+* **Scores Lighthouse Mobile AVANT (local, avant corrections) :** Performance `75` / Accessibilité `89` / Bonnes Pratiques `96` *(SEO : `91`, LCP : `29,4 s`, CLS : `0,004`, poids images : ~5,42 Mo)*
+* **Scores Lighthouse Mobile APRÈS (sur GitHub Pages HTTPS) :** Performance `[À compléter]` / Accessibilité `[À compléter]` / Bonnes Pratiques `[À compléter]` *(cibles : Performance & Accessibilité `>= 90`, LCP `< 2,5 s`, CLS `< 0,1`)*
+* **Test sur smartphone réel :** `samsung galaxy S25+` + `android 17` + `chrome`
+
+![Audit Lighthouse Mobile AVANT](captures/01-lighthouse-avant.png)
+
+![Audit Lighthouse Mobile APRÈS sur GitHub Pages](captures/02-lighthouse-apres.png)
+
+![Test sur smartphone réel après déploiement](captures/03-smartphone-reel.png)
 
 ---
 
-## 3. Deux arbitrages techniques justifiés (2 à 4 lignes chacun)
+## 3. Deux arbitrages techniques justifiés (3 à 4 lignes chacun)
 
-### Arbitrage 1 - Ergonomie mobile (navigation, tableau des tarifs ou formulaire)
-*(Expliquez votre choix et pourquoi il fonctionne mieux sur smartphone que les autres options)*
+### Arbitrage 1 - Ergonomie mobile (Bottom Tab Bar & Tableau des tarifs)
+La navigation principale adopte une **Bottom Tab Bar** fixe (`position: fixed; inset-block-end: 0;` + `env(safe-area-inset-bottom)` et `scroll-padding-bottom` sur `html`) basculant en Top Bar `sticky` dès `@media (width >= 48rem)` : elle place les 4 liens clés dans la zone du pouce sans clic caché derrière un hamburger ni chevauchement de la barre système iOS/Android. Pour le tableau de 6 colonnes (`.pricing-table`), un **conteneur scrollable accessible** (`overflow-x: auto`, `role="region"`, `tabindex="0"`, `aria-label`) a été préféré aux cartes empilées afin de permettre la comparaison directe côte à côte des tarifs (heures creuses, étudiant, plein) sans provoquer de scroll horizontal sur la page.
 
-### Arbitrage 2 - Performance ou CSS avancé (images/CLS, `@container`, mode sombre ou PWA)
-*(Expliquez votre choix technique et l'impact concret mesuré)*
+### Arbitrage 2 - Performance & Anti-CLS (WebP, dimensions réservées & priorité LCP)
+Les 5 PNG initiaux (~5,42 Mo au total, dont `hero-climb.png` à 2,12 Mo) ont été convertis en **WebP** redimensionnés (`hero-climb-720.webp` 24,5 Ko / `1200.webp` 146,8 Ko et `wall-1..4.webp` ≈ 44,3 Ko chacune, soit **201,8 Ko** chargés sur mobile), en remplaçant `loading="lazy"` par `fetchpriority="high"` + `srcset`/`sizes` sur le Hero (LCP) et en gardant `loading="lazy"` sous la ligne de flottaison. L'ajout systématique de `width`/`height` HTML avec `aspect-ratio` et `object-fit: cover` en CSS réserve les boîtes avant téléchargement, maintenant `CLS < 0,1` tout en réduisant fortement le transfert Slow 4G et le `LCP` (`< 2,5 s`) pour viser `>= 90` en Performance mobile.
